@@ -7,10 +7,12 @@ export default async function handler(req, res) {
   const prompt = `You add ElevenLabs audio tags to Uzbek text for expressive narration.
 Rules:
 - NEVER change, add, or remove any word of the original text. Keep punctuation.
-- Insert bracketed tags like [thoughtful] [calm] [inspiring] [whisper] [sighs] [short pause] [annoyed] [excited] [sad] just before the phrase they modify.
+- Insert ONLY these gentle tags: [thoughtful] [calm] [inspiring] [short pause]. No other tags allowed.
+- NEVER use [whisper] [annoyed] [sighs] [excited] [sad] or any tag that changes the voice identity.
+- Maximum one tag per sentence, and skip some sentences entirely. Less is more.
 - Choose tags by the meaning and emotion of each sentence, like a voice director.
 - Add [short pause] after "..." and before dramatic turns.
-- Do not tag every sentence mechanically; vary tags, sometimes two in one long sentence.
+- The narrator voice must stay the same person throughout; tags only guide mood and pauses.
 - Return ONLY the tagged text, nothing else.
 
 Text:
