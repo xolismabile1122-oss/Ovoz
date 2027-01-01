@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ovozchi — o'zbekcha ovoz</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { margin:0; background:#0f1115; color:#fff; display:flex; justify-content:center; padding:20px; }
+  .box { width:100%; max-width:640px; }
+  h1 { font-size:26px; margin:10px 0 4px; }
+  .sub { color:#9aa3b2; margin-bottom:20px; }
+  textarea { width:100%; height:160px; background:#1a1e27; color:#fff; border:1px solid #2b3140;
+             border-radius:14px; padding:14px; font-size:16px; resize:vertical; }
+  .count { text-align:right; color:#9aa3b2; font-size:13px; margin:6px 2px 14px; }
+  .label { color:#9aa3b2; font-size:13px; margin:14px 0 8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { background:#1a1e27; border:1px solid #2b3140; color:#fff; padding:10px 14px;
+          border-radius:999px; cursor:pointer; font-size:14px; }
+  .chip.on { background:#6c5ce7; border-color:#6c5ce7; }
+  button.go { width:100%; margin-top:22px; background:#6c5ce7; color:#fff; border:0;
+              padding:16px; border-radius:14px; font-size:17px; font-weight:600; cursor:pointer; }
+  button.go:disabled { opacity:.5; }
+  audio { width:100%; margin-top:18px; display:none; }
+  a.dl { display:none; margin-top:12px; text-align:center; color:#a29bfe; }
+  input[type=range] { width:100%; }
+  .err { color:#ff7675; margin-top:12px; display:none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🎙 Ovozchi</h1>
+  <div class="sub">Matn yoz, tabiiy o'zbek ovozida eshit</div>
+
+  <textarea id="text" maxlength="1000" placeholder="Matningni shu yerga yoz..."></textarea>
+  <div class="count"><span id="count">0</span> / 1000 belgi</div>
+
+  <div class="label">Ovoz</div>
+  <div class="row" id="voices"></div>
+
+  <div class="label">Ohang</div>
+  <div class="row" id="stab">
+    <button class="chip" data-v="0">😊 Hissiyotli</button>
+    <button class="chip on" data-v="0.5">🎙 Tabiiy</button>
+    <button class="chip" data-v="1">📰 Jurnalistcha</button>
+  </div>
+
+  <div class="label">Tezlik: <span id="speedVal">1.0x</span></div>
+  <input type="range" id="speed" min="0.7" max="1.2" step="0.05" value="1">
+
+  <button class="go" id="go">Ovoz yasash</button>
+  <div class="err" id="err"></div>
+  <audio id="player" controls></audio>
+  <a class="dl" id="dl" download="ovoz.mp3">⬇️ Mp3 yuklab olish</a>
+</div>
+
+<script>
+const VOICES = [
+  ["davronbek","🎙 Davronbek"],
+  ["asilbek","📣 Asilbek"],
+  ["sarhad","📖 Sarhad Siz"],
+  ["mirjalol","🌙 Mirjalol"],
+  ["mirzaev","🗣 Mirzaev"],
+];
+let voice = "davronbek", stability = 0.5;
+const vbox = document.getElementById('voices');
+VOICES.forEach(([key,name]) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (key===voice ? ' on' : '');
+  b.textContent = name;
+  b.onclick = () => { voice = key;
+    vbox.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); };
+  vbox.appendChild(b);
+});
+document.querySelectorAll('#stab .chip').forEach(b => {
+  b.onclick = () => { stability = parseFloat(b.dataset.v);
+    document.querySelectorAll('#stab .chip').forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); };
+});
+const text = document.getElementById('text');
+text.oninput = () => document.getElementById('count').textContent = text.value.length;
+const speed = document.getElementById('speed'), player = document.getElementById('player');
+speed.oninput = () => {
+  document.getElementById('speedVal').textContent = Number(speed.value).toFixed(2).replace(/0$/,'') + 'x';
+  player.playbackRate = speed.value;
+};
+document.getElementById('go').onclick = async () => {
+  const err = document.getElementById('err'), go = document.getElementById('go');
+  err.style.display = 'none';
+  if (!text.value.trim()) { err.textContent = 'Avval matn yoz'; err.style.display='block'; return; }
+  go.disabled = true; go.textContent = '🎧 Tayyorlanmoqda...';
+  try {
+    const r = await fetch('/api/tts', { method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text:text.value.trim(), voice, stability }) });
+    if (!r.ok) throw new Error(await r.text());
+    const url = URL.createObjectURL(await r.blob());
+    player.src = url; player.style.display = 'block';
+    player.playbackRate = speed.value; player.play();
+    const dl = document.getElementById('dl');
+    dl.href = url; dl.style.display = 'block';
+  } catch(e) {
+    err.textContent = 'Xato: ' + e.message; err.style.display = 'block';
+  }
+  go.disabled = false; go.textContent = 'Ovoz yasash';
+};
+</script>
+</body>
+</html>
